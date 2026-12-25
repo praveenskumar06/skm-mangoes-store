@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { GOOGLE_CLIENT_ID } from '../../constants';
+import GoogleSignInButton from '../../components/common/GoogleSignInButton';
 
 export default function Register() {
   const [name, setName] = useState('');
@@ -25,19 +25,6 @@ export default function Register() {
       setLoading(false);
     }
   }, [googleLogin, navigate]);
-
-  useEffect(() => {
-    if (window.google) {
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: handleGoogleResponse,
-      });
-      window.google.accounts.id.renderButton(
-        document.getElementById('google-signup-btn'),
-        { theme: 'outline', size: 'large', width: '100%', text: 'signup_with' }
-      );
-    }
-  }, [handleGoogleResponse]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -138,7 +125,7 @@ export default function Register() {
           </div>
         </div>
 
-        <div id="google-signup-btn" className="flex justify-center"></div>
+        <GoogleSignInButton onCredential={handleGoogleResponse} text="signup_with" />
 
         <p className="text-center text-sm text-gray-500 mt-4">
           Already have an account?{' '}
