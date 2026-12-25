@@ -23,18 +23,21 @@ public class ProductService {
         this.productRepository = productRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<ProductResponse> getAllActiveProducts() {
         return productRepository.findByActiveTrueOrderByNameAsc().stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public List<ProductResponse> getAllProducts() {
         return productRepository.findAll().stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public ProductResponse getProduct(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
@@ -93,6 +96,7 @@ public class ProductService {
         return toResponse(productRepository.save(product));
     }
 
+    @Transactional(readOnly = true)
     public List<ProductResponse> searchProducts(String query) {
         return productRepository.findByNameContainingIgnoreCaseAndActiveTrue(query).stream()
                 .map(this::toResponse)
