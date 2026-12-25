@@ -30,13 +30,14 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Close dropdown on route change
-  useEffect(() => { setProfileOpen(false); setMenuOpen(false); }, [location.pathname]);
-
   return (
     <nav className="bg-green-800 text-white shadow-lg sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 text-xl font-bold">
+        <Link
+          to="/"
+          onClick={() => { setMenuOpen(false); setProfileOpen(false); }}
+          className="flex items-center gap-2 text-xl font-bold"
+        >
           <span className="text-2xl">🥭</span>
           <span>{STORE_NAME}</span>
         </Link>
@@ -89,10 +90,10 @@ export default function Navbar() {
                     </div>
                     {!isAdmin && (
                       <>
-                        <Link to="/orders" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-green-50 transition">
+                        <Link to="/orders" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-green-50 transition">
                           📦 My Orders
                         </Link>
-                        <Link to="/profile" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-green-50 transition">
+                        <Link to="/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-green-50 transition">
                           ⚙️ Profile
                         </Link>
                       </>

@@ -21,13 +21,17 @@ export function CartProvider({ children }) {
 
   const addToCart = (product, qty = 1) => {
     setItems((prev) => {
+      const maxStock = product.stockKg != null ? Number(product.stockKg) : Infinity;
       const existing = prev.find((i) => i.id === product.id);
       if (existing) {
+        const nextQty = Math.min(maxStock, existing.quantity + qty);
         return prev.map((i) =>
-          i.id === product.id ? { ...i, quantity: i.quantity + qty } : i
+          i.id === product.id ? { ...i, ...product, quantity: nextQty } : i
         );
       }
-      return [...prev, { ...product, quantity: qty }];
+      const initialQty = Math.min(maxStock, qty);
+      if (initialQty <= 0) return prev;
+      return [...prev, { ...product, quantity: initialQty }];
     });
   };
 
@@ -37,7 +41,11 @@ export function CartProvider({ children }) {
       return;
     }
     setItems((prev) =>
-      prev.map((i) => (i.id === productId ? { ...i, quantity } : i))
+      prev.map((i) => {
+        if (i.id !== productId) return i;
+        const maxStock = i.stockKg != null ? Number(i.stockKg) : Infinity;
+        return { ...i, quantity: Math.min(maxStock, quantity) };
+      })
     );
   };
 
@@ -62,4 +70,5 @@ export function CartProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useCart = () => useContext(CartContext);

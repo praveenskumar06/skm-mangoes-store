@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
 import Loader from '../../components/common/Loader';
 import { DELIVERY_ZONES } from '../../constants';
 
 export default function Profile() {
-  const { user } = useAuth();
   const [profile, setProfile] = useState({ name: '', phone: '', email: '' });
   const [addresses, setAddresses] = useState([]);
   const [loading, setLoading] = useState(true);

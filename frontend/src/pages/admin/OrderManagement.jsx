@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import Loader from '../../components/common/Loader';
 import { CURRENCY_SYMBOL } from '../../constants';
@@ -24,10 +24,32 @@ export default function OrderManagement() {
   const [expandedId, setExpandedId] = useState(null);
   const [courierForm, setCourierForm] = useState({});
   const [savingCourier, setSavingCourier] = useState(null);
+  const [savingStatus, setSavingStatus] = useState(null);
+  const [savedNotice, setSavedNotice] = useState({});
+  const [feedback, setFeedback] = useState(null);
   const [dispatchData, setDispatchData] = useState({});
   const [dispatching, setDispatching] = useState(false);
 
-  const fetchOrders = async (type, date) => {
+  const showFeedback = useCallback((type, text) => {
+    setFeedback({ type, text });
+    setTimeout(() => {
+      setFeedback((prev) => (prev?.text === text ? null : prev));
+    }, 4000);
+  }, []);
+
+  const markRowSaved = useCallback((key) => {
+    setSavedNotice((prev) => ({ ...prev, [key]: true }));
+    setTimeout(() => {
+      setSavedNotice((prev) => {
+        if (!prev[key]) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }, 3000);
+  }, []);
+
+  const fetchOrders = useCallback(async (type, date) => {
     setLoading(true);
     try {
       let endpoint;
@@ -41,12 +63,12 @@ export default function OrderManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedDate]);
 
   useEffect(() => {
     if (view === 'date') fetchOrders('date', selectedDate);
     else fetchOrders(view);
-  }, [view, selectedDate]);
+  }, [view, selectedDate, fetchOrders]);
 
   const enterDispatchMode = () => {
     const pending = orders.filter((o) => o.status === 'CONFIRMED');
@@ -59,25 +81,35 @@ export default function OrderManagement() {
   };
 
   const handleStatusChange = async (orderId, newStatus) => {
+    setSavingStatus(orderId);
     try {
       await api.put(`/admin/orders/${orderId}/status`, { status: newStatus });
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
+      markRowSaved(`status-${orderId}`);
+      showFeedback('success', `Order #${orderId} status updated to ${newStatus.replace(/_/g, ' ')}.`);
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to update status');
+      showFeedback('error', err.response?.data?.message || 'Failed to update status');
+    } finally {
+      setSavingStatus(null);
     }
   };
 
   const handleCourierSave = async (orderId) => {
     const form = courierForm[orderId];
-    if (!form?.courierName || !form?.trackingId) { alert('Please enter both courier name and tracking ID'); return; }
+    if (!form?.courierName || !form?.trackingId) {
+      showFeedback('error', 'Please enter both courier name and tracking ID');
+      return;
+    }
     setSavingCourier(orderId);
     try {
       await api.put(`/admin/orders/${orderId}/courier`, { courierName: form.courierName, trackingId: form.trackingId });
       setOrders((prev) => prev.map((o) =>
         o.id === orderId ? { ...o, courierName: form.courierName, trackingId: form.trackingId } : o
       ));
+      markRowSaved(`courier-${orderId}`);
+      showFeedback('success', `Order #${orderId} courier info saved successfully.`);
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to update courier info');
+      showFeedback('error', err.response?.data?.message || 'Failed to update courier info');
     } finally { setSavingCourier(null); }
   };
 
@@ -317,6 +349,16 @@ export default function OrderManagement() {
       </div>
 
       {/* Summary Stats */}
+      {feedback && (
+        <div className={`mb-4 p-3 rounded-lg flex items-center justify-between text-sm font-medium border ${
+          feedback.type === 'success'
+            ? 'bg-green-50 text-green-800 border-green-200'
+            : 'bg-red-50 text-red-700 border-red-200'
+        }`}>
+          <span>{feedback.type === 'success' ? '✅' : '❌'} {feedback.text}</span>
+          <button onClick={() => setFeedback(null)} className="ml-4 text-xs underline opacity-75 hover:opacity-100">Dismiss</button>
+        </div>
+      )}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-lg shadow p-4 text-center">
           <p className="text-sm text-gray-500">Total Orders</p>
@@ -441,14 +483,21 @@ export default function OrderManagement() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="bg-white rounded-lg p-4 border">
-                        <h4 className="font-semibold text-gray-700 mb-2">🔄 Update Status</h4>
-                        <select value={order.status} onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                          className="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-green-500">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-semibold text-gray-700">🔄 Update Status</h4>
+                          {savingStatus === order.id && <span className="text-xs text-gray-500">Saving...</span>}
+                          {savedNotice[`status-${order.id}`] && <span className="text-xs font-semibold text-green-700">✅ Saved</span>}
+                        </div>
+                        <select value={order.status} disabled={savingStatus === order.id} onChange={(e) => handleStatusChange(order.id, e.target.value)}
+                          className="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50">
                           {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
                         </select>
                       </div>
                       <div className="bg-white rounded-lg p-4 border">
-                        <h4 className="font-semibold text-gray-700 mb-2">🚚 Courier & Tracking</h4>
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-semibold text-gray-700">🚚 Courier & Tracking</h4>
+                          {savedNotice[`courier-${order.id}`] && <span className="text-xs font-semibold text-green-700">✅ Saved</span>}
+                        </div>
                         <div className="space-y-2">
                           <select value={courierForm[order.id]?.courierName || ''}
                             onChange={(e) => setCourierForm((prev) => ({ ...prev, [order.id]: { ...prev[order.id], courierName: e.target.value } }))}
@@ -462,7 +511,7 @@ export default function OrderManagement() {
                             className="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-green-500" />
                           <button onClick={() => handleCourierSave(order.id)} disabled={savingCourier === order.id}
                             className="w-full bg-purple-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-purple-700 transition disabled:opacity-50">
-                            {savingCourier === order.id ? 'Saving...' : '💾 Save Courier Info'}
+                            {savingCourier === order.id ? 'Saving...' : savedNotice[`courier-${order.id}`] ? '✅ Saved Successfully' : '💾 Save Courier Info'}
                           </button>
                         </div>
                       </div>

@@ -7,6 +7,8 @@ import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import ScrollToTop from './components/common/ScrollToTop';
 import PageTransition from './components/common/PageTransition';
+import ErrorBoundary from './components/common/ErrorBoundary';
+import NotFound from './components/common/NotFound';
 
 import Home from './pages/store/Home';
 import Products from './pages/store/Products';
@@ -33,6 +35,7 @@ import MangoTips from './pages/info/MangoTips';
 export default function App() {
   return (
     <BrowserRouter>
+      <ErrorBoundary>
       <AuthProvider>
         <SeasonProvider>
         <CartProvider>
@@ -73,6 +76,8 @@ export default function App() {
                   <Route path="users" element={<UserManagement />} />
                   <Route path="settings" element={<Settings />} />
                 </Route>
+
+                <Route path="*" element={<NotFound />} />
               </Routes>
               </PageTransition>
             </main>
@@ -81,6 +86,7 @@ export default function App() {
         </CartProvider>
         </SeasonProvider>
       </AuthProvider>
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }

@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { useSeason } from '../../context/SeasonContext';
 import Loader from '../../components/common/Loader';
+import ProductImage from '../../components/common/ProductImage';
 
 function ProductCard({ p, seasonActive }) {
   const { addToCart, items, updateQuantity, removeFromCart } = useCart();
@@ -36,15 +37,7 @@ function ProductCard({ p, seasonActive }) {
     <div className="bg-white rounded-xl shadow-md hover:shadow-lg transition overflow-hidden flex flex-col">
       <Link to={`/products/${p.id}`} className="group">
         <div className="h-48 bg-yellow-50 flex items-center justify-center text-7xl group-hover:scale-105 transition-transform relative overflow-hidden">
-          {p.image ? (
-            <img
-              src={`data:image/jpeg;base64,${p.image}`}
-              alt={p.name}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span>🥭</span>
-          )}
+          <ProductImage product={p} />
           {p.onSale && seasonActive && (
             <span className="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full font-bold">SALE</span>
           )}

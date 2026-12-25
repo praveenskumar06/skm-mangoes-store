@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useSeason } from '../../context/SeasonContext';
+import ProductImage from '../../components/common/ProductImage';
 
 export default function Cart() {
   const { items, updateQuantity, removeFromCart, totalPrice, clearCart } = useCart();
@@ -33,11 +34,7 @@ export default function Cart() {
               {/* Product Info - Grows to take space, but allows wrapping */}
               <div className="flex items-center gap-4 flex-1 min-w-[200px]">
                 <div className="text-4xl shrink-0 w-16 h-16 flex items-center justify-center bg-gray-50 rounded overflow-hidden">
-                  {item.image ? (
-                    <img src={`data:image/jpeg;base64,${item.image}`} alt={item.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <span>🥭</span>
-                  )}
+                  <ProductImage product={item} />
                 </div>
                 <div>
                   <h3 className="font-semibold text-green-800">{item.name}</h3>
@@ -55,15 +52,22 @@ export default function Cart() {
                         if (item.quantity - 1 < minQty) return;
                         updateQuantity(item.id, item.quantity - 1);
                       }}
+                      disabled={item.quantity <= (item.minOrderKg || 1)}
                       className={`px-3 py-1 ${item.quantity <= (item.minOrderKg || 1) ? 'text-gray-300 cursor-not-allowed' : 'hover:bg-gray-100'}`}
                     >−</button>
                     <span className="px-3 py-1 font-semibold whitespace-nowrap">{item.quantity} kg</span>
                     <button
-                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                      className="px-3 py-1 hover:bg-gray-100"
+                      onClick={() => {
+                        if (item.stockKg != null && item.quantity >= item.stockKg) return;
+                        updateQuantity(item.id, item.quantity + 1);
+                      }}
+                      disabled={item.stockKg != null && item.quantity >= item.stockKg}
+                      className={`px-3 py-1 ${item.stockKg != null && item.quantity >= item.stockKg ? 'text-gray-300 cursor-not-allowed' : 'hover:bg-gray-100'}`}
                     >+</button>
                   </div>
-                  <span className="text-xs text-gray-400 mt-1">Min: {item.minOrderKg || 1} kg</span>
+                  <span className="text-xs text-gray-400 mt-1">
+                    Min: {item.minOrderKg || 1} kg{item.stockKg != null ? ` · Max: ${item.stockKg} kg` : ''}
+                  </span>
                 </div>
 
                 <div className="text-right min-w-[80px]">

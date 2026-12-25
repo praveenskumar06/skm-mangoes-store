@@ -1,6 +1,5 @@
 package com.skmstore.service;
 
-import com.skmstore.constants.StoreConstants;
 import com.skmstore.dto.request.AddressRequest;
 import com.skmstore.exception.BusinessException;
 import com.skmstore.exception.ResourceNotFoundException;
@@ -18,10 +17,14 @@ public class AddressService {
 
     private final AddressRepository addressRepository;
     private final UserRepository userRepository;
+    private final SettingsService settingsService;
 
-    public AddressService(AddressRepository addressRepository, UserRepository userRepository) {
+    public AddressService(AddressRepository addressRepository,
+                          UserRepository userRepository,
+                          SettingsService settingsService) {
         this.addressRepository = addressRepository;
         this.userRepository = userRepository;
+        this.settingsService = settingsService;
     }
 
     public List<Address> getUserAddresses(Long userId) {
@@ -33,12 +36,7 @@ public class AddressService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Validate delivery zone
-        boolean validState = StoreConstants.DELIVERY_ZONES.stream()
-                .anyMatch(s -> s.equalsIgnoreCase(request.getState()));
-        if (!validState) {
-            throw new BusinessException("Delivery is available only in: " + String.join(", ", StoreConstants.DELIVERY_ZONES));
-        }
+        settingsService.validateDeliveryZone(request.getState());
 
         List<Address> existing = addressRepository.findByUserId(userId);
         boolean isFirst = existing.isEmpty();
@@ -58,6 +56,34 @@ public class AddressService {
         address.setPincode(request.getPincode());
         // First address is always default
         address.setIsDefault(isFirst || Boolean.TRUE.equals(request.getIsDefault()));
+
+        return addressRepository.save(address);
+    }
+
+    @Transactional
+    public Address updateAddress(Long userId, Long addressId, AddressRequest request) {
+        Address address = addressRepository.findById(addressId)
+                .orElseThrow(() -> new ResourceNotFoundException("Address not found"));
+
+        if (!address.getUser().getId().equals(userId)) {
+            throw new BusinessException("Address does not belong to the user");
+        }
+
+        settingsService.validateDeliveryZone(request.getState());
+
+        if (Boolean.TRUE.equals(request.getIsDefault())) {
+            addressRepository.clearDefaultsByUserId(userId);
+        }
+
+        address.setFullName(request.getFullName());
+        address.setPhone(request.getPhone());
+        address.setAddressLine(request.getAddressLine());
+        address.setCity(request.getCity());
+        address.setState(request.getState());
+        address.setPincode(request.getPincode());
+        if (request.getIsDefault() != null) {
+            address.setIsDefault(request.getIsDefault());
+        }
 
         return addressRepository.save(address);
     }

@@ -46,6 +46,9 @@ public class DataSeeder implements CommandLineRunner {
     @Value("${app.demo-user.name}")
     private String demoUserName;
 
+    @Value("${app.seed.demo-data:true}")
+    private boolean seedDemoData;
+
     public DataSeeder(UserRepository userRepository,
                       AppSettingRepository appSettingRepository,
                       ProductRepository productRepository,
@@ -64,9 +67,13 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        User admin = seedAdminUser();
-        User demoUser = seedDemoUser();
+        seedAdminUser();
         seedDefaultSettings();
+        if (!seedDemoData) {
+            log.info("Demo data seeding disabled (app.seed.demo-data=false)");
+            return;
+        }
+        User demoUser = seedDemoUser();
         List<Product> products = seedDemoProducts();
         Address address = seedDemoAddress(demoUser);
         seedDemoOrders(demoUser, address, products);
@@ -99,6 +106,13 @@ public class DataSeeder implements CommandLineRunner {
         seedSetting("season_banner_text", StoreConstants.DEFAULT_SEASON_BANNER);
         seedSetting("show_tracking_to_customer", "true");
         seedSetting("delivery_zones", StoreConstants.DEFAULT_DELIVERY_ZONES_CSV);
+        seedSetting("delivery_fee_mode", "included");
+        seedSetting("delivery_fee_amount", "0");
+        seedSetting("delivery_free_above", "0");
+        seedSetting("store_name", StoreConstants.STORE_NAME);
+        seedSetting("store_phone", StoreConstants.STORE_PHONE);
+        seedSetting("store_email", StoreConstants.STORE_EMAIL);
+        seedSetting("store_whatsapp", StoreConstants.STORE_WHATSAPP);
     }
 
     private void seedSetting(String key, String value) {

@@ -15,6 +15,7 @@ public final class StoreConstants {
 
     // Contact
     public static final String STORE_PHONE = "+91 98765 43210";
+    public static final String STORE_WHATSAPP = "+91 98765 43210";
     public static final String STORE_EMAIL = "orders@skmmangoes.com";
     public static final String ADMIN_EMAIL = "admin@skmmangoes.com";
     public static final String DEMO_USER_EMAIL = "demo@skmmangoes.com";
@@ -26,5 +27,5 @@ public final class StoreConstants {
 
     // Seed data defaults
     public static final String DEFAULT_SEASON_BANNER = "Mango Season 2026 is LIVE!";
-    public static final String DEFAULT_DELIVERY_ZONES_CSV = "Tamil Nadu,Pondicherry,Karnataka";
+    public static final String DEFAULT_DELIVERY_ZONES_CSV = "Tamil Nadu,Pondicherry,Puducherry,Karnataka";
 }

@@ -40,6 +40,16 @@ public class AddressController {
         return ResponseEntity.ok(ApiResponse.success("Address added", address));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse> updateAddress(
+            @RequestHeader("Authorization") String authHeader,
+            @PathVariable Long id,
+            @Valid @RequestBody AddressRequest request) {
+        Long userId = extractUserId(authHeader);
+        Address address = addressService.updateAddress(userId, id, request);
+        return ResponseEntity.ok(ApiResponse.success("Address updated", address));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse> deleteAddress(
             @RequestHeader("Authorization") String authHeader,

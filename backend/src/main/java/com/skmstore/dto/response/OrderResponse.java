@@ -7,6 +7,7 @@ import java.util.List;
 public class OrderResponse {
 
     private Long id;
+    private BigDecimal deliveryFee;
     private BigDecimal totalAmount;
     private String status;
     private String paymentStatus;
@@ -23,6 +24,9 @@ public class OrderResponse {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public BigDecimal getDeliveryFee() { return deliveryFee; }
+    public void setDeliveryFee(BigDecimal deliveryFee) { this.deliveryFee = deliveryFee; }
 
     public BigDecimal getTotalAmount() { return totalAmount; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }

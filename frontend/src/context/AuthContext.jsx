@@ -1,19 +1,21 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState } from 'react';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
+  const [user, setUser] = useState(() => {
     const stored = localStorage.getItem('user');
     if (stored) {
-      try { setUser(JSON.parse(stored)); } catch { localStorage.removeItem('user'); }
+      try {
+        return JSON.parse(stored);
+      } catch {
+        localStorage.removeItem('user');
+      }
     }
-    setLoading(false);
-  }, []);
+    return null;
+  });
+  const loading = false;
 
   const login = async (phone, password) => {
     const { data } = await api.post('/auth/login', { phone, password });
@@ -62,4 +64,5 @@ export function AuthProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);
