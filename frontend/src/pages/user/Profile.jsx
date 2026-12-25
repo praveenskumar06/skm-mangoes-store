@@ -24,7 +24,7 @@ export default function Profile() {
     ]).then(([profileRes, addrRes]) => {
       const p = profileRes.data;
       setProfile(p);
-      setProfileForm({ name: p.name || '', email: p.email || '' });
+      setProfileForm({ name: p.name || '', email: p.email || '', phone: p.phone || '' });
       setAddresses(addrRes.data || []);
     }).catch(() => {})
       .finally(() => setLoading(false));
@@ -51,6 +51,10 @@ export default function Profile() {
     try {
       const { data } = await api.post('/addresses', newAddress);
       setAddresses([...addresses, data]);
+      if (!profile.phone && data?.phone) {
+        setProfile((prev) => ({ ...prev, phone: data.phone }));
+        setProfileForm((prev) => ({ ...prev, phone: data.phone }));
+      }
       setNewAddress({ fullName: '', phone: '', addressLine: '', city: '', state: '', pincode: '', isDefault: false });
       setShowAddAddress(false);
     } catch (err) {
@@ -106,16 +110,24 @@ export default function Profile() {
             </div>
             <div>
               <label className="block text-sm text-gray-600 mb-1">Phone</label>
-              <input value={profile.phone} disabled
-                className="w-full px-4 py-2 border rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed" />
-              <p className="text-xs text-gray-400 mt-1">Phone number cannot be changed</p>
+              {profile.phone ? (
+                <>
+                  <input value={profile.phone} disabled
+                    className="w-full px-4 py-2 border rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed" />
+                  <p className="text-xs text-gray-400 mt-1">Phone number cannot be changed</p>
+                </>
+              ) : (
+                <input type="tel" placeholder="Enter 10-digit phone" value={profileForm.phone || ''}
+                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                  className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-green-500" />
+              )}
             </div>
             <div className="flex gap-2">
               <button onClick={handleProfileSave} disabled={savingProfile}
                 className="bg-green-700 text-white px-5 py-2 rounded-lg font-semibold hover:bg-green-800 transition disabled:opacity-50">
                 {savingProfile ? 'Saving...' : '💾 Save'}
               </button>
-              <button onClick={() => { setEditingProfile(false); setProfileForm({ name: profile.name, email: profile.email }); }}
+              <button onClick={() => { setEditingProfile(false); setProfileForm({ name: profile.name, email: profile.email, phone: profile.phone }); }}
                 className="bg-gray-100 text-gray-700 px-5 py-2 rounded-lg font-semibold hover:bg-gray-200 transition">
                 Cancel
               </button>

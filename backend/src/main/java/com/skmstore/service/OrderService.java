@@ -38,6 +38,12 @@ public class OrderService {
     private final SettingsService settingsService;
     private final String razorpayKeyId;
     private final String razorpayKeySecret;
+    private ProductService productService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setProductService(ProductService productService) {
+        this.productService = productService;
+    }
 
     public OrderService(OrderRepository orderRepository,
                         UserRepository userRepository,
@@ -131,6 +137,9 @@ public class OrderService {
         order.setRazorpayOrderId(request.getRazorpayOrderId());
 
         order = orderRepository.save(order);
+        if (productService != null) {
+            productService.evictActiveProductsCache();
+        }
         return toResponse(order);
     }
 
@@ -263,6 +272,9 @@ public class OrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
         order.setStatus(status);
         order = orderRepository.save(order);
+        if (productService != null) {
+            productService.evictActiveProductsCache();
+        }
         return toResponse(order);
     }
 
@@ -276,6 +288,9 @@ public class OrderService {
             order.setStatus(OrderStatus.SHIPPED);
         }
         order = orderRepository.save(order);
+        if (productService != null) {
+            productService.evictActiveProductsCache();
+        }
         return toResponse(order);
     }
 

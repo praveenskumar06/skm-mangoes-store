@@ -39,7 +39,7 @@ public class ProfileController {
             @RequestHeader("Authorization") String authHeader,
             @RequestBody Map<String, String> updates) {
         Long userId = extractUserId(authHeader);
-        userService.updateProfile(userId, updates.get("name"), updates.get("email"));
+        userService.updateProfile(userId, updates.get("name"), updates.get("email"), updates.get("phone"));
         return ResponseEntity.ok(ApiResponse.success("Profile updated"));
     }
 

@@ -106,6 +106,24 @@ class AddressServiceTest {
         verify(addressRepository, never()).delete(any());
     }
 
+    @Test
+    void addAddress_shouldSyncPhoneToGoogleUserWhenPhoneMissing() {
+        User googleUser = new User();
+        googleUser.setId(5L);
+        googleUser.setPhone(null);
+
+        when(userRepository.findById(5L)).thenReturn(Optional.of(googleUser));
+        when(appSettingRepository.findBySettingKey("delivery_zones")).thenReturn(Optional.empty());
+        when(addressRepository.findByUserId(5L)).thenReturn(Collections.emptyList());
+        when(userRepository.findByPhone("9876543210")).thenReturn(Optional.empty());
+        when(addressRepository.save(any(Address.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        addressService.addAddress(5L, createAddressRequest("Tamil Nadu"));
+
+        assertEquals("9876543210", googleUser.getPhone());
+        verify(userRepository).save(googleUser);
+    }
+
     private AddressRequest createAddressRequest(String state) {
         AddressRequest req = new AddressRequest();
         req.setFullName("Test User");

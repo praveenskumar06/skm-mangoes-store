@@ -57,6 +57,8 @@ public class AddressService {
         // First address is always default
         address.setIsDefault(isFirst || Boolean.TRUE.equals(request.getIsDefault()));
 
+        syncUserPhoneIfMissing(user, request.getPhone());
+
         return addressRepository.save(address);
     }
 
@@ -85,7 +87,22 @@ public class AddressService {
             address.setIsDefault(request.getIsDefault());
         }
 
+        syncUserPhoneIfMissing(address.getUser(), request.getPhone());
+
         return addressRepository.save(address);
+    }
+
+    private void syncUserPhoneIfMissing(User user, String addressPhone) {
+        if (user == null || addressPhone == null || addressPhone.isBlank()) {
+            return;
+        }
+        if (user.getPhone() == null || user.getPhone().isBlank()) {
+            String trimmed = addressPhone.trim();
+            if (userRepository.findByPhone(trimmed).isEmpty()) {
+                user.setPhone(trimmed);
+                userRepository.save(user);
+            }
+        }
     }
 
     @Transactional

@@ -35,12 +35,26 @@ public class UserService {
 
     @Transactional
     public User updateProfile(Long userId, String name, String email) {
+        return updateProfile(userId, name, email, null);
+    }
+
+    @Transactional
+    public User updateProfile(Long userId, String name, String email, String phone) {
         User user = getUserById(userId);
         if (name != null && !name.isBlank()) {
             user.setName(name);
         }
         if (email != null) {
             user.setEmail(email);
+        }
+        if (phone != null && !phone.isBlank()) {
+            String trimmed = phone.trim();
+            userRepository.findByPhone(trimmed).ifPresent(existing -> {
+                if (!existing.getId().equals(userId)) {
+                    throw new BusinessException("Phone number is already in use");
+                }
+            });
+            user.setPhone(trimmed);
         }
         return userRepository.save(user);
     }

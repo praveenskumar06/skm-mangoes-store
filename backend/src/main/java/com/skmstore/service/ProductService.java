@@ -18,16 +18,27 @@ import java.util.stream.Collectors;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private volatile List<ProductResponse> activeProductsCache;
 
     public ProductService(ProductRepository productRepository) {
         this.productRepository = productRepository;
     }
 
+    public void evictActiveProductsCache() {
+        this.activeProductsCache = null;
+    }
+
     @Transactional(readOnly = true)
     public List<ProductResponse> getAllActiveProducts() {
-        return productRepository.findByActiveTrueOrderByNameAsc().stream()
+        List<ProductResponse> cached = this.activeProductsCache;
+        if (cached != null) {
+            return cached;
+        }
+        List<ProductResponse> products = productRepository.findByActiveTrueOrderByNameAsc().stream()
                 .map(this::toResponse)
-                .collect(Collectors.toList());
+                .toList();
+        this.activeProductsCache = products;
+        return products;
     }
 
     @Transactional(readOnly = true)
@@ -49,6 +60,7 @@ public class ProductService {
         Product product = new Product();
         mapRequestToEntity(request, product);
         product = productRepository.save(product);
+        evictActiveProductsCache();
         return toResponse(product);
     }
 
@@ -69,6 +81,7 @@ public class ProductService {
         }
 
         Product saved = productRepository.save(product);
+        evictActiveProductsCache();
         return toResponse(saved);
     }
 
@@ -78,6 +91,7 @@ public class ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
         product.setActive(false);
         productRepository.save(product);
+        evictActiveProductsCache();
     }
 
     @Transactional
@@ -85,7 +99,9 @@ public class ProductService {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
         product.setActive(!product.getActive());
-        return toResponse(productRepository.save(product));
+        ProductResponse res = toResponse(productRepository.save(product));
+        evictActiveProductsCache();
+        return res;
     }
 
     @Transactional
@@ -93,7 +109,9 @@ public class ProductService {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
         product.setSpecial(!Boolean.TRUE.equals(product.getSpecial()));
-        return toResponse(productRepository.save(product));
+        ProductResponse res = toResponse(productRepository.save(product));
+        evictActiveProductsCache();
+        return res;
     }
 
     @Transactional(readOnly = true)
